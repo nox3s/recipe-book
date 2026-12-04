@@ -1,7 +1,7 @@
 #include <iostream>
 #include "models.h"
 #include "utils.h"
-#include "storage.h"
+#include "recipe_book.h"
 
 #ifdef _WIN32
 #define _HAS_STD_BYTE 0
@@ -16,40 +16,53 @@ int main() {
     SetConsoleCP(CP_UTF8);
 #endif
 
-    cout << "--- Testing Storage ---\n";
+    cout << "--- Testing RecipeBook ---\n";
 
-    // Создаем хранилище (файл появится в папке data/)
-    Storage storage("data/recipes.json");
+    // Инициализируем книгу
+    RecipeBook book("data/recipes.json");
+    book.load();
 
-    try {
-        // 1. Пробуем загрузить существующие данные
-        Storage::Data data = storage.load();
-        cout << "Loaded " << data.recipes.size() << " recipes.\n";
+    cout << "Loaded " << book.all().size() << " recipes.\n\n";
 
-        // 2. Если данных нет, создадим тестовый рецепт
-        if (data.recipes.empty()) {
-            cout << "File empty. Creating a test recipe...\n";
-            Recipe r;
-            r.id = data.nextId++;
-            r.name = "Тестовый суп";
-            r.category = "Обед";
-            r.timeMinutes = 30;
-            r.servings = 2;
-            r.ingredients.push_back({"Вода", 1.0, "л"});
-            r.ingredients.push_back({"Картошка", 3.0, "шт"});
-            r.steps.push_back("Вскипятить воду.");
-            r.steps.push_back("Добавить картошку.");
-            
-            data.recipes.push_back(r);
-        }
+    // 1. Создаем рецепт
+    Recipe r1;
+    r1.name = "Сырники";
+    r1.category = "Завтрак";
+    r1.timeMinutes = 20;
+    r1.servings = 3;
+    r1.ingredients = {{"Творог", 500, "г"}, {"Мука", 100, "г"}};
+    
+    int newId = book.add(r1);
+    cout << "Added 'Сырники' with ID " << newId << "\n";
 
-        // 3. Сохраняем данные обратно в файл
-        storage.save(data);
-        cout << "Data saved successfully!\n";
-
-    } catch (const exception& e) {
-        cerr << "Error: " << e.what() << "\n";
+    // 2. Ищем по названию
+    cout << "\nSearch 'сыр' by name:\n";
+    auto found = book.searchByName("сыр");
+    for (const auto& item : found) {
+        cout << " - [" << item.id << "] " << item.name << "\n";
     }
+
+    // 3. Ищем по ингредиенту
+    cout << "\nSearch 'творог' by ingredient:\n";
+    auto found2 = book.searchByIngredient("творог");
+    for (const auto& item : found2) {
+        cout << " - [" << item.id << "] " << item.name << "\n";
+    }
+
+    // 4. Фильтр по времени
+    cout << "\nFilter by time <= 15 mins:\n";
+    auto quick = book.filterByMaxTime(15);
+    if (quick.empty()) cout << " - None (Сырники готовятся 20 мин)\n";
+
+    // 5. Удаляем рецепт
+    cout << "\nRemoving ID " << newId << "...\n";
+    if (book.remove(newId)) {
+        cout << "Successfully removed.\n";
+    }
+
+    // Сохраняем изменения
+    book.save();
+    cout << "Saved to file.\n";
 
     return 0;
 }

@@ -6,7 +6,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 add_executable(recipe_book
     src/main.cpp
-    src/storage.cpp      # <-- ДОБАВЛЕНА ЭТА СТРОКА
+    src/storage.cpp
+    src/recipe_book.cpp    # <-- ДОБАВЛЕНА ЭТА СТРОКА
 )
 
 target_include_directories(recipe_book PRIVATE
