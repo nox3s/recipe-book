@@ -1,8 +1,10 @@
 #include <iostream>
 #include "models.h"
-#include "utils.h" 
+#include "utils.h"
+#include "storage.h"
 
 #ifdef _WIN32
+#define _HAS_STD_BYTE 0
 #include <windows.h>
 #endif
 
@@ -14,30 +16,39 @@ int main() {
     SetConsoleCP(CP_UTF8);
 #endif
 
-    cout << "--- Testing utils ---\n";
+    cout << "--- Testing Storage ---\n";
 
-    // 1. Тест trim
-    string text = "   Привет, мир!   ";
-    cout << "Before trim: [" << text << "]\n";
-    cout << "After trim:  [" << utils::trim(text) << "]\n\n";
+    // Создаем хранилище (файл появится в папке data/)
+    Storage storage("data/recipes.json");
 
-    // 2. Тест toLower
-    string upper = "Омлет С Сыром";
-    cout << "To lower: " << utils::toLower(upper) << "\n\n";
+    try {
+        // 1. Пробуем загрузить существующие данные
+        Storage::Data data = storage.load();
+        cout << "Loaded " << data.recipes.size() << " recipes.\n";
 
-    // 3. Тест containsCaseInsensitive
-    string recipeName = "Борщ с пампушками";
-    string query = "борщ";
-    if (utils::containsCaseInsensitive(recipeName, query)) {
-        cout << "Found '" << query << "' in '" << recipeName << "'\n\n";
-    }
+        // 2. Если данных нет, создадим тестовый рецепт
+        if (data.recipes.empty()) {
+            cout << "File empty. Creating a test recipe...\n";
+            Recipe r;
+            r.id = data.nextId++;
+            r.name = "Тестовый суп";
+            r.category = "Обед";
+            r.timeMinutes = 30;
+            r.servings = 2;
+            r.ingredients.push_back({"Вода", 1.0, "л"});
+            r.ingredients.push_back({"Картошка", 3.0, "шт"});
+            r.steps.push_back("Вскипятить воду.");
+            r.steps.push_back("Добавить картошку.");
+            
+            data.recipes.push_back(r);
+        }
 
-    // 4. Тест split (разделение тегов)
-    string tagsStr = "быстро, сытно , обед";
-    vector<string> tags = utils::split(tagsStr, ',');
-    cout << "Tags (" << tags.size() << "):\n";
-    for (const auto& t : tags) {
-        cout << " - [" << t << "]\n";
+        // 3. Сохраняем данные обратно в файл
+        storage.save(data);
+        cout << "Data saved successfully!\n";
+
+    } catch (const exception& e) {
+        cerr << "Error: " << e.what() << "\n";
     }
 
     return 0;
