@@ -1,32 +1,44 @@
 #include <iostream>
 #include "models.h"
+#include "utils.h" 
 
-// Подключаем Windows API только если собираем под Windows
 #ifdef _WIN32
 #include <windows.h>
 #endif
 
+using namespace std; 
+
 int main() {
-    // Включаем UTF-8 в консоли Windows
 #ifdef _WIN32
     SetConsoleOutputCP(CP_UTF8);
     SetConsoleCP(CP_UTF8);
 #endif
 
-    std::cout << "Recipe Book v0.1 — build OK\n";
+    cout << "--- Testing utils ---\n";
 
-    Recipe sample;
-    sample.id = 1;
-    sample.name = "Тестовый рецепт";
-    sample.category = "Тест";
-    sample.timeMinutes = 5;
-    sample.servings = 1;
-    sample.ingredients.push_back({"Соль", 1.0, "г"});
-    sample.steps.push_back("Шаг 1");
+    // 1. Тест trim
+    string text = "   Привет, мир!   ";
+    cout << "Before trim: [" << text << "]\n";
+    cout << "After trim:  [" << utils::trim(text) << "]\n\n";
 
-    std::cout << "Sample: " << sample.name
-              << " (" << sample.category << ", "
-              << sample.timeMinutes << " мин)\n";
+    // 2. Тест toLower
+    string upper = "Омлет С Сыром";
+    cout << "To lower: " << utils::toLower(upper) << "\n\n";
+
+    // 3. Тест containsCaseInsensitive
+    string recipeName = "Борщ с пампушками";
+    string query = "борщ";
+    if (utils::containsCaseInsensitive(recipeName, query)) {
+        cout << "Found '" << query << "' in '" << recipeName << "'\n\n";
+    }
+
+    // 4. Тест split (разделение тегов)
+    string tagsStr = "быстро, сытно , обед";
+    vector<string> tags = utils::split(tagsStr, ',');
+    cout << "Tags (" << tags.size() << "):\n";
+    for (const auto& t : tags) {
+        cout << " - [" << t << "]\n";
+    }
 
     return 0;
 }
