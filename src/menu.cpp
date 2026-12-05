@@ -23,12 +23,11 @@ void Menu::run() {
             case 5: handleDelete(); break;
             case 6: handleSearch(); break;
             case 0: cout << "Сохранение данных и выход...\n"; break;
-            default: cout << "Неверный пункт меню.\n";
-        }
-        
-        if (choice != 0) {
-            cout << "\nНажмите Enter, чтобы продолжить...";
-            cin.get(); // Ждем нажатия Enter
+            default: 
+                cout << "Неверный пункт меню.\n";
+                cout << "\nНажмите Enter, чтобы продолжить...";
+                cin.get();
+                break;
         }
     }
 }
@@ -83,7 +82,37 @@ void Menu::printRecipeList(const vector<Recipe>& list) const {
 }
 
 void Menu::handleListAll() {
-    printRecipeList(book_.all());
+    const vector<Recipe>& allRecipes = book_.all();
+    
+    if (allRecipes.empty()) {
+        cout << "В книге пока нет рецептов.\n";
+        return;
+    }
+
+    printRecipeList(allRecipes);
+
+    //Цикл просмотра
+    while (true) {
+        int id = inputInt("\nВведите ID рецепта для просмотра (или 0 для возврата в меню): ", 0);
+        
+        if (id == 0) {
+            break; // Возврат в главное меню
+        }
+
+        const Recipe* r = book_.findById(id);
+        if (r) {
+            printRecipe(*r);
+            
+            cout << "\nНажмите Enter, чтобы вернуться к списку...";
+            cin.get(); 
+            
+            // Еще раз показывает весь список
+            cout << "\n--- Все рецепты ---\n";
+            printRecipeList(allRecipes);
+        } else {
+            cout << "Рецепт с ID " << id << " не найден.\n";
+        }
+    }
 }
 
 void Menu::handleViewById() {
@@ -94,6 +123,8 @@ void Menu::handleViewById() {
     } else {
         cout << "Рецепт с ID " << id << " не найден.\n";
     }
+    cout << "\nНажмите Enter, чтобы продолжить...";
+    cin.get();
 }
 
 void Menu::handleAdd() {
@@ -101,6 +132,8 @@ void Menu::handleAdd() {
     Recipe r = inputRecipeData();
     int newId = book_.add(r);
     cout << "Рецепт успешно добавлен! Ему присвоен ID: " << newId << "\n";
+    cout << "\nНажмите Enter, чтобы продолжить...";
+    cin.get();
 }
 
 void Menu::handleEdit() {
@@ -108,17 +141,20 @@ void Menu::handleEdit() {
     const Recipe* existing = book_.findById(id);
     if (!existing) {
         cout << "Рецепт с таким ID не найден.\n";
+        cout << "\nНажмите Enter, чтобы продолжить...";
+        cin.get();
         return;
     }
     
     cout << "Текущее название: " << existing->name << "\n";
-    cout << "Введите новые данные (оставьте пустым, чтобы не менять, кроме ингредиентов и шагов):\n";
+    cout << "Введите новые данные:\n";
     
-    // Для простоты мы будем перезаписывать поля целиком.
     Recipe updated = inputRecipeData();
     if (book_.update(id, updated)) {
         cout << "Рецепт успешно обновлен.\n";
     }
+    cout << "\nНажмите Enter, чтобы продолжить...";
+    cin.get();
 }
 
 void Menu::handleDelete() {
@@ -128,32 +164,95 @@ void Menu::handleDelete() {
     } else {
         cout << "Рецепт с таким ID не найден.\n";
     }
+    cout << "\nНажмите Enter, чтобы продолжить...";
+    cin.get();
 }
 
 void Menu::handleSearch() {
-    cout << "\n--- Поиск ---\n";
-    cout << "1. По названию\n";
-    cout << "2. По ингредиенту\n";
-    cout << "3. По категории\n";
-    cout << "4. По времени (до N минут)\n";
-    int choice = inputInt("Выберите тип поиска: ", 1, 4);
-    
-    if (choice == 1) {
-        string q = inputString("Введите название (или часть): ");
-        printRecipeList(book_.searchByName(q));
-    } else if (choice == 2) {
-        string q = inputString("Введите ингредиент: ");
-        printRecipeList(book_.searchByIngredient(q));
-    } else if (choice == 3) {
-        string q = inputString("Введите категорию: ");
-        printRecipeList(book_.filterByCategory(q));
-    } else if (choice == 4) {
-        int time = inputInt("Введите максимальное время (мин): ");
-        printRecipeList(book_.filterByMaxTime(time));
+    while (true) {
+        cout << "\n--- Поиск ---\n";
+        cout << "1. По названию\n";
+        cout << "2. По ингредиенту\n";
+        cout << "3. По категории\n";
+        cout << "4. По тэгу (например, 'быстро')\n";
+        cout << "5. По времени (до N минут)\n";
+        cout << "0. Назад в главное меню\n";
+        
+        int choice = inputInt("Выберите тип поиска: ", 0, 5);
+
+        if (choice == 0) {
+            return; // Выходим в главное меню
+        }
+
+        string promptText = "";
+        if (choice == 1) promptText = "Введите название (или часть)";
+        else if (choice == 2) promptText = "Введите ингредиент";
+        else if (choice == 3) promptText = "Введите категорию";
+        else if (choice == 4) promptText = "Введите тэг";
+
+        // Внутренний цикл: позволяет искать много раз подряд, не выходя из выбранного типа
+        while (true) {
+            vector<Recipe> results;
+
+            if (choice == 5) {
+                // Если выбрано время
+                int time = inputInt("Введите максимальное время (мин, или 0 для возврата): ", 0);
+                if (time == 0) break; // Возврат к выбору типа поиска
+                results = book_.filterByMaxTime(time);
+            } else {
+                // Для всех остальных типов (название, ингредиент, категория, тэг)
+                string q = inputString(promptText + " (или 0 для возврата): ");
+                if (q == "0") break; // Возврат к выбору типа поиска
+
+                if (choice == 1) results = book_.searchByName(q);
+                else if (choice == 2) results = book_.searchByIngredient(q);
+                else if (choice == 3) results = book_.filterByCategory(q);
+                else if (choice == 4) results = book_.searchByTag(q);
+            }
+
+            if (results.empty()) {
+                cout << "Ничего не найдено. Попробуйте изменить запрос.\n";
+                continue; // Сразу просим ввести новый запрос (не выходя в меню типов)
+            }
+
+            printRecipeList(results);
+
+            // --- Просмотр результатов ---
+            while (true) {
+                int id = inputInt("\nВведите ID рецепта для просмотра (или 0 для нового запроса): ", 0);
+                
+                if (id == 0) {
+                    break; // Выходим из просмотра, возвращаемся к вводу нового запроса
+                }
+
+                const Recipe* r = book_.findById(id);
+                if (r) {
+                    bool foundInResults = false;
+                    for (const auto& res : results) {
+                        if (res.id == id) {
+                            foundInResults = true;
+                            break;
+                        }
+                    }
+
+                    if (foundInResults) {
+                        printRecipe(*r);
+                        cout << "\nНажмите Enter, чтобы вернуться к списку результатов...";
+                        cin.get(); 
+                        cout << "\n--- Результаты поиска ---\n";
+                        printRecipeList(results); // Снова показываем список
+                    } else {
+                        cout << "Рецепт с ID " << id << " не входит в результаты текущего поиска.\n";
+                    }
+                } else {
+                    cout << "Рецепт с ID " << id << " не найден.\n";
+                }
+            }
+        }
     }
 }
 
-// --- Вспомогательные методы ввода ---
+// Вспомогательные методы ввода
 
 int Menu::inputInt(const string& prompt, int minVal, int maxVal) const {
     int value;

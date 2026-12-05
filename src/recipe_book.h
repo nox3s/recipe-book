@@ -40,6 +40,9 @@ public:
     
     // Поиск по ингредиенту (регистронезависимый)
     std::vector<Recipe> searchByIngredient(const std::string& query) const;
+
+    // Поиск по тэгу (регистронезависимый)
+    std::vector<Recipe> searchByTag(const std::string& query) const;
     
     // Фильтр по категории (точное совпадение без учета регистра)
     std::vector<Recipe> filterByCategory(const std::string& category) const;

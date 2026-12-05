@@ -89,6 +89,20 @@ vector<Recipe> RecipeBook::searchByIngredient(const string& query) const {
     return result;
 }
 
+vector<Recipe> RecipeBook::searchByTag(const string& query) const {
+    vector<Recipe> result;
+    for (const auto& r : recipes_) {
+        for (const auto& tag : r.tags) {
+            // Если находим совпадение хотя бы в одном тэге — добавляем рецепт
+            if (utils::containsCaseInsensitive(tag, query)) {
+                result.push_back(r);
+                break; 
+            }
+        }
+    }
+    return result;
+}
+
 vector<Recipe> RecipeBook::filterByCategory(const string& category) const {
     vector<Recipe> result;
     string lowerCategory = utils::toLower(category);

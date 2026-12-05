@@ -10,9 +10,6 @@ build/
 .idea/
 *.user
 
-# Рабочие данные (не коммитим — у каждого свои)
-data/recipes.json
-
 # ОС
 .DS_Store
 Thumbs.db

@@ -46,6 +46,12 @@ namespace utils {
                 }
             }
         }
+        //заменяет все буквы ё на е, чтобы поиск был более удобным
+        size_t pos = 0;
+        while ((pos = s.find("\xD1\x91", pos)) != std::string::npos) {
+            s.replace(pos, 2, "\xD0\xB5"); // Заменяем 2 байта 'ё' на 2 байта 'е'
+            pos += 2;
+        }
         return s;
     }
 
