@@ -22,9 +22,25 @@ void RecipeBook::save() const {
 
 int RecipeBook::add(const Recipe& recipe) {
     Recipe newRecipe = recipe;
-    newRecipe.id = nextId_++; // Присваиваем ID и увеличиваем счетчик
+    // Ищем наименьший свободный ID, начиная с 1
+    int newId = 1;
+    while (true) {
+        bool idExists = false;
+        for (const auto& r : recipes_) {
+            if (r.id == newId) {
+                idExists = true;
+                break;
+            }
+        }
+        if (!idExists) {
+            break; // когда нашли свободный айди
+        }
+        newId++;
+    }
+    
+    newRecipe.id = newId;
     recipes_.push_back(newRecipe);
-    return newRecipe.id;
+    return newId;
 }
 
 bool RecipeBook::update(int id, const Recipe& updatedRecipe) {

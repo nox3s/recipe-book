@@ -73,4 +73,59 @@ namespace utils {
         }
         return result;
     }
+
+    // Делает первую букву строки заглавной
+    inline std::string capitalize(std::string s) {
+        if (s.empty()) return s;
+        unsigned char c = s[0];
+        if (c >= 'a' && c <= 'z') {
+            // Английские буквы
+            s[0] = static_cast<char>(c - 32);
+        } else if (c == 0xD0 && s.length() >= 2) {
+            // Русские строчные а-п
+            unsigned char next = s[1];
+            if (next >= 0xB0 && next <= 0xBF) {
+                s[1] = static_cast<char>(next - 0x20);
+            }
+        } else if (c == 0xD1 && s.length() >= 2) {
+            // Русские строчные р-я
+            unsigned char next = s[1];
+            if (next >= 0x80 && next <= 0x8F) {
+                s[0] = static_cast<char>(0xD0);
+                s[1] = static_cast<char>(next + 0x20);
+            } else if (next == 0x91) { // Буква 'ё'
+                s[0] = static_cast<char>(0xD0);
+                s[1] = static_cast<char>(0x81); // Превращаем в 'Ё'
+            }
+        }
+        return s;
+    }
+
+    // Очистка консоли (работает на Windows и Linux/Mac)
+    inline void clearScreen() {
+#ifdef _WIN32
+        system("cls");
+#else
+        system("clear");
+#endif
+    }
+
+    // Считает реальное количество букв в строке UTF-8 (а не байт)
+    inline size_t utf8_length(const std::string& s) {
+        size_t len = 0;
+        for (size_t i = 0; i < s.length(); ++i) {
+            // Считаем только первый байт символа UTF-8
+            if ((s[i] & 0xC0) != 0x80) {
+                len++;
+            }
+        }
+        return len;
+    }
+
+    // Добавляет пробелы справа, чтобы строка стала нужной длины (в буквах)
+    inline std::string padRight(const std::string& s, size_t width) {
+        size_t len = utf8_length(s);
+        if (len >= width) return s;
+        return s + std::string(width - len, ' ');
+    }
 }

@@ -4,6 +4,7 @@
 #include <iomanip>
 #include <sstream> 
 #include <string> 
+#include "utils.h"
 
 using namespace std;
 
@@ -12,6 +13,7 @@ Menu::Menu(RecipeBook& book) : book_(book) {}
 void Menu::run() {
     int choice = -1;
     while (choice != 0) {
+        utils::clearScreen(); // <-- ОЧИЩАЕМ ЭКРАН ПЕРЕД ВЫВОДОМ МЕНЮ
         printMainMenu();
         choice = inputInt("Выберите действие: ", 0, 6);
 
@@ -22,7 +24,10 @@ void Menu::run() {
             case 4: handleEdit(); break;
             case 5: handleDelete(); break;
             case 6: handleSearch(); break;
-            case 0: cout << "Сохранение данных и выход...\n"; break;
+            case 0: 
+                utils::clearScreen();
+                cout << "Выход из программы...\n"; 
+                break;
             default: 
                 cout << "Неверный пункт меню.\n";
                 cout << "\nНажмите Enter, чтобы продолжить...";
@@ -76,100 +81,259 @@ void Menu::printRecipeList(const vector<Recipe>& list) const {
     }
     cout << "\nНайдено рецептов: " << list.size() << "\n";
     for (const auto& r : list) {
-        cout << " [" << r.id << "] " << left << setw(25) << r.name 
+        string idStr = (r.id < 10) ? " " + to_string(r.id) : to_string(r.id);
+        cout << " [" << idStr << "]  " 
+             << utils::padRight(r.name, 24) 
              << " (" << r.category << ", " << r.timeMinutes << " мин)\n";
     }
 }
 
-void Menu::handleListAll() {
-    const vector<Recipe>& allRecipes = book_.all();
-    
-    if (allRecipes.empty()) {
-        cout << "В книге пока нет рецептов.\n";
-        return;
+int Menu::selectRecipeFromList(const vector<Recipe>& list, const string& actionName) const {
+    if (list.empty()) {
+        cout << "Список пуст.\n";
+        return 0;
     }
 
-    printRecipeList(allRecipes);
+    int page = 0;
+    int pageSize = 10;
+    int totalPages = (list.size() + pageSize - 1) / pageSize;
 
-    //Цикл просмотра
     while (true) {
-        int id = inputInt("\nВведите ID рецепта для просмотра (или 0 для возврата в меню): ", 0);
-        
-        if (id == 0) {
-            break; // Возврат в главное меню
+        utils::clearScreen(); // Очищаем экран перед каждым выводом
+        cout << "--- Выбор рецепта для " << actionName << " ---\n";
+        cout << "Страница " << (page + 1) << " из " << totalPages << "\n\n";
+
+        // Выводим только рецепты для текущей страницы
+        int startIdx = page * pageSize;
+        int endIdx = min(startIdx + pageSize, (int)list.size());
+
+        for (int i = startIdx; i < endIdx; ++i) {
+            string idStr = (list[i].id < 10) ? " " + to_string(list[i].id) : to_string(list[i].id);
+            cout << " [" << idStr << "]  " 
+                 << utils::padRight(list[i].name, 24) 
+                 << " (" << list[i].category << ", " << list[i].timeMinutes << " мин)\n";
         }
+
+        cout << "\n==================================\n";
+        cout << "Команды навигации:\n";
+        if (page > 0) cout << "  'p' (prev) - Предыдущая страница\n";
+        if (page < totalPages - 1) cout << "  'n' (next) - Следующая страница\n";
+        cout << "  [ID]       - Выбрать рецепт\n";
+        cout << "  '0'        - Отмена и выход в меню\n";
+        cout << "==================================\n";
+
+        string input = inputString("Ваш выбор: ");
+
+        if (input == "0") {
+            return 0; // Отмена
+        }
+        if ((input == "n" || input == "N") && page < totalPages - 1) {
+            page++;
+            continue;
+        }
+        if ((input == "p" || input == "P") && page > 0) {
+            page--;
+            continue;
+        }
+
+        // Пытаемся распознать ввод как ID
+        try {
+            int id = stoi(input);
+            for (const auto& r : list) {
+                if (r.id == id) {
+                    return id; // Нашли рецепт!
+                }
+            }
+            cout << "Рецепт с таким ID нет в списке. Нажмите Enter...";
+            cin.get();
+        } catch (...) {
+            cout << "Неверный ввод. Нажмите Enter...";
+            cin.get();
+        }
+    }
+}
+
+string Menu::inputStringOptional(const string& prompt, const string& currentValue) const {
+    cout << prompt << " [" << currentValue << "]: ";
+    string input;
+    getline(cin, input);
+    if (input.empty()) {
+        return currentValue; // Если пусто, возвращаем старое
+    }
+    return input;
+}
+
+int Menu::inputIntOptional(const string& prompt, int currentValue) const {
+    while (true) {
+        cout << prompt << " [" << currentValue << "]: ";
+        string input;
+        getline(cin, input);
+        if (input.empty()) {
+            return currentValue; // Если пусто, возвращаем старое
+        }
+        try {
+            return stoi(input);
+        } catch (...) {
+            cout << "Ошибка: введите число или оставьте пустым.\n";
+        }
+    }
+}
+
+void Menu::handleListAll() {
+    while (true) {
+        int id = selectRecipeFromList(book_.all(), "просмотра");
+        if (id == 0) break;
 
         const Recipe* r = book_.findById(id);
         if (r) {
+            utils::clearScreen(); // Очищаем экран перед показом рецепта
             printRecipe(*r);
-            
             cout << "\nНажмите Enter, чтобы вернуться к списку...";
-            cin.get(); 
-            
-            // Еще раз показывает весь список
-            cout << "\n--- Все рецепты ---\n";
-            printRecipeList(allRecipes);
-        } else {
-            cout << "Рецепт с ID " << id << " не найден.\n";
+            cin.get();
         }
     }
 }
 
 void Menu::handleViewById() {
-    int id = inputInt("Введите ID рецепта: ");
+    utils::clearScreen();
+    // Разрешаем ввести 0 для отмены
+    int id = inputInt("Введите ID рецепта (или 0 для возврата): ", 0); 
+    if (id == 0) return; // выход если отмена
+
     const Recipe* r = book_.findById(id);
+    
+    utils::clearScreen(); 
     if (r) {
         printRecipe(*r);
     } else {
         cout << "Рецепт с ID " << id << " не найден.\n";
     }
-    cout << "\nНажмите Enter, чтобы продолжить...";
+    cout << "\nНажмите Enter, чтобы вернуться в меню...";
     cin.get();
 }
 
 void Menu::handleAdd() {
-    cout << "\n--- Добавление рецепта ---\n";
-    Recipe r = inputRecipeData();
-    int newId = book_.add(r);
-    cout << "Рецепт успешно добавлен! Ему присвоен ID: " << newId << "\n";
-    cout << "\nНажмите Enter, чтобы продолжить...";
+    utils::clearScreen();
+    cout << "--- Добавление рецепта ---\n";
+    
+    auto r = inputRecipeData();
+    
+    utils::clearScreen();
+    if (!r.has_value()) {
+        cout << "Добавление рецепта отменено.\n";
+    } else {
+        int newId = book_.add(r.value());
+        book_.save();
+        cout << "Рецепт успешно добавлен! Ему присвоен ID: " << newId << "\n";
+    }
+    cout << "\nНажмите Enter, чтобы вернуться в меню...";
     cin.get();
 }
 
 void Menu::handleEdit() {
-    int id = inputInt("Введите ID рецепта для редактирования: ");
+    int id = selectRecipeFromList(book_.all(), "редактирования");
+    if (id == 0) return; 
+
     const Recipe* existing = book_.findById(id);
-    if (!existing) {
-        cout << "Рецепт с таким ID не найден.\n";
-        cout << "\nНажмите Enter, чтобы продолжить...";
-        cin.get();
-        return;
+    if (!existing) return;
+
+    // Делаем копию, чтобы менять её
+    Recipe updated = *existing;
+
+    utils::clearScreen();
+    cout << "--- Редактирование рецепта ---\n";
+    cout << "Нажмите Enter, чтобы оставить текущее значение без изменений.\n\n";
+
+    // 1. Основные поля
+    updated.name = utils::capitalize(inputStringOptional("Название", updated.name));
+    updated.category = utils::capitalize(inputStringOptional("Категория", updated.category));
+    updated.timeMinutes = inputIntOptional("Время готовки (мин)", updated.timeMinutes);
+    updated.servings = inputIntOptional("Количество порций", updated.servings);
+
+    // 2. Тэги
+    string currentTags = "";
+    for (size_t i = 0; i < updated.tags.size(); ++i) {
+        currentTags += updated.tags[i] + (i + 1 < updated.tags.size() ? "," : "");
     }
-    
-    cout << "Текущее название: " << existing->name << "\n";
-    cout << "Введите новые данные:\n";
-    
-    Recipe updated = inputRecipeData();
+    string newTags = inputStringOptional("Тэги (через запятую)", currentTags);
+    if (newTags != currentTags) { // Если изменили
+        updated.tags.clear();
+        if (!newTags.empty()) {
+            stringstream ss(newTags);
+            string tag;
+            while (getline(ss, tag, ',')) {
+                updated.tags.push_back(utils::toLower(utils::trim(tag)));
+            }
+        }
+    }
+
+    // 3. Ингредиенты (перезаписываем только если пользователь согласен)
+    cout << "\nТекущих ингредиентов: " << updated.ingredients.size() << ".\n";
+    string changeIng = inputString("Перезаписать список ингредиентов? (y/n): ");
+    if (changeIng == "y" || changeIng == "Y") {
+        updated.ingredients.clear();
+        cout << "Ввод ингредиентов (пустая строка - завершить):\n";
+        while (true) {
+            string ingName = inputString("  Название ингредиента: ");
+            if (ingName.empty()) break;
+            ingName = utils::capitalize(ingName);
+            double qty;
+            cout << "  Количество: ";
+            cin >> qty;
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            string unit = utils::toLower(inputString("  Единица измерения: "));
+            updated.ingredients.push_back({ingName, qty, unit});
+        }
+    }
+
+    // 4. Шаги (аналогично)
+    cout << "\nТекущих шагов: " << updated.steps.size() << ".\n";
+    string changeSteps = inputString("Перезаписать шаги приготовления? (y/n): ");
+    if (changeSteps == "y" || changeSteps == "Y") {
+        updated.steps.clear();
+        cout << "Ввод шагов (пустая строка - завершить):\n";
+        int stepNum = 1;
+        while (true) {
+            cout << "  Шаг " << stepNum << ": ";
+            string step = inputString("");
+            if (step.empty()) break;
+            updated.steps.push_back(utils::capitalize(step));
+            stepNum++;
+        }
+    }
+
+    // Сохраняем изменения
+    utils::clearScreen();
     if (book_.update(id, updated)) {
+        book_.save();
         cout << "Рецепт успешно обновлен.\n";
+    } else {
+        cout << "Ошибка при обновлении.\n";
     }
-    cout << "\nНажмите Enter, чтобы продолжить...";
+    cout << "\nНажмите Enter, чтобы вернуться в меню...";
     cin.get();
 }
 
 void Menu::handleDelete() {
-    int id = inputInt("Введите ID рецепта для удаления: ");
-    if (book_.remove(id)) {
-        cout << "Рецепт удален.\n";
+    int id = selectRecipeFromList(book_.all(), "удаления");
+    if (id == 0) return; // Пользователь отменил
+
+    bool success = book_.remove(id);
+    if (success) book_.save();
+    
+    utils::clearScreen();
+    if (success) {
+        cout << "Рецепт успешно удален.\n";
     } else {
-        cout << "Рецепт с таким ID не найден.\n";
+        cout << "Ошибка: рецепт не найден.\n";
     }
-    cout << "\nНажмите Enter, чтобы продолжить...";
+    cout << "\nНажмите Enter, чтобы вернуться в меню...";
     cin.get();
 }
 
 void Menu::handleSearch() {
     while (true) {
+        utils::clearScreen();
         cout << "\n--- Поиск ---\n";
         cout << "1. По названию\n";
         cout << "2. По ингредиенту\n";
@@ -236,9 +400,11 @@ void Menu::handleSearch() {
                     }
 
                     if (foundInResults) {
+                        utils::clearScreen();
                         printRecipe(*r);
                         cout << "\nНажмите Enter, чтобы вернуться к списку результатов...";
                         cin.get(); 
+                        utils::clearScreen();
                         cout << "\n--- Результаты поиска ---\n";
                         printRecipeList(results); // Снова показываем список
                     } else {
@@ -275,44 +441,52 @@ string Menu::inputString(const string& prompt) const {
     return value;
 }
 
-Recipe Menu::inputRecipeData() const {
+std::optional<Recipe> Menu::inputRecipeData() const {
     Recipe r;
-    r.name = inputString("Название: ");
-    r.category = inputString("Категория (например, Завтрак): ");
+    
+    string name = inputString("Название (или 0 для отмены): ");
+    if (name == "0") return std::nullopt; // <-- ОТМЕНА
+    r.name = utils::capitalize(name);
+
+    r.category = utils::capitalize(inputString("Категория (например, Завтрак): "));
     r.timeMinutes = inputInt("Время готовки (мин): ", 1);
     r.servings = inputInt("Количество порций: ", 1);
     
     string tagsInput = inputString("Теги (через запятую, можно пропустить): ");
     if (!tagsInput.empty()) {
-        // Просто разбиваем по запятой
         stringstream ss(tagsInput);
         string tag;
         while (getline(ss, tag, ',')) {
-            r.tags.push_back(tag);
+            r.tags.push_back(utils::toLower(utils::trim(tag)));
         }
     }
 
-    cout << "Ввод ингредиентов (введите пустую строку для завершения):\n";
+    cout << "Ввод ингредиентов (пустая строка - завершить, 0 - отменить всё):\n";
     while (true) {
-        string name = inputString("  Название ингредиента: ");
-        if (name.empty()) break;
+        string ingName = inputString("  Название ингредиента: ");
+        if (ingName.empty()) break;
+        if (ingName == "0") return std::nullopt; // <-- ОТМЕНА
+        ingName = utils::capitalize(ingName);
+        
         double qty;
         cout << "  Количество: ";
         cin >> qty;
         cin.ignore(numeric_limits<streamsize>::max(), '\n');
-        string unit = inputString("  Единица измерения (г, шт, мл): ");
-        r.ingredients.push_back({name, qty, unit});
+        
+        string unit = utils::toLower(inputString("  Единица измерения (г, шт, мл): "));
+        r.ingredients.push_back({ingName, qty, unit});
     }
 
-    cout << "Ввод шагов приготовления (введите пустую строку для завершения):\n";
+    cout << "Ввод шагов приготовления (пустая строка - завершить, 0 - отменить):\n";
     int stepNum = 1;
     while (true) {
         cout << "  Шаг " << stepNum << ": ";
         string step = inputString("");
         if (step.empty()) break;
-        r.steps.push_back(step);
+        if (step == "0") return std::nullopt; // <-- ОТМЕНА
+        r.steps.push_back(utils::capitalize(step));
         stepNum++;
     }
 
-    return r;
+    return r; // Возвращаем готовый рецепт
 }

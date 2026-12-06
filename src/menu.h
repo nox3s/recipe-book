@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include "recipe_book.h"
 
 class Menu {
@@ -29,5 +30,13 @@ private:
     // Вспомогательные методы для ввода (с защитой от дурака)
     int inputInt(const std::string& prompt, int minVal = 0, int maxVal = 999999) const;
     std::string inputString(const std::string& prompt) const;
-    Recipe inputRecipeData() const; 
+    std::optional<Recipe> inputRecipeData() const;  
+    // Ввод строки с возможностью оставить старое значение (Enter = пропустить)
+    std::string inputStringOptional(const std::string& prompt, const std::string& currentValue) const;
+    // Ввод числа с возможностью оставить старое значение
+    int inputIntOptional(const std::string& prompt, int currentValue) const;
+
+    // функция выбора рецепта из списка с пагинацией
+    // Возвращает ID выбранного рецепта или 0, если пользователь отменил выбор
+    int selectRecipeFromList(const std::vector<Recipe>& list, const std::string& actionName) const;
 };
