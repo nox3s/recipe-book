@@ -42,7 +42,7 @@ void Menu::printMainMenu() const {
     cout << "          КНИГА РЕЦЕПТОВ\n";
     cout << "==================================\n";
     cout << "1. Показать все рецепты\n";
-    cout << "2. Показать рецепт по ID\n";
+    cout << "2. Показать рецепт по номеру\n";
     cout << "3. Добавить новый рецепт\n";
     cout << "4. Редактировать рецепт\n";
     cout << "5. Удалить рецепт\n";
@@ -53,7 +53,7 @@ void Menu::printMainMenu() const {
 
 void Menu::printRecipe(const Recipe& r) const {
     cout << "----------------------------------\n";
-    cout << "ID: " << r.id << " | " << r.name << "\n";
+    cout << "№ " << r.id << " | " << r.name << "\n";
     cout << "Категория: " << r.category << " | Время: " << r.timeMinutes << " мин | Порции: " << r.servings << "\n";
     
     if (!r.tags.empty()) {
@@ -82,7 +82,7 @@ void Menu::printRecipeList(const vector<Recipe>& list) const {
     cout << "\nНайдено рецептов: " << list.size() << "\n";
     for (const auto& r : list) {
         string idStr = (r.id < 10) ? " " + to_string(r.id) : to_string(r.id);
-        cout << " [" << idStr << "]  " 
+        cout << " № " << idStr << ".  " 
              << utils::padRight(r.name, 24) 
              << " (" << r.category << ", " << r.timeMinutes << " мин)\n";
     }
@@ -109,7 +109,7 @@ int Menu::selectRecipeFromList(const vector<Recipe>& list, const string& actionN
 
         for (int i = startIdx; i < endIdx; ++i) {
             string idStr = (list[i].id < 10) ? " " + to_string(list[i].id) : to_string(list[i].id);
-            cout << " [" << idStr << "]  " 
+            cout << " № " << idStr << ".  " 
                  << utils::padRight(list[i].name, 24) 
                  << " (" << list[i].category << ", " << list[i].timeMinutes << " мин)\n";
         }
@@ -118,7 +118,7 @@ int Menu::selectRecipeFromList(const vector<Recipe>& list, const string& actionN
         cout << "Команды навигации:\n";
         if (page > 0) cout << "  'p' (prev) - Предыдущая страница\n";
         if (page < totalPages - 1) cout << "  'n' (next) - Следующая страница\n";
-        cout << "  [ID]       - Выбрать рецепт\n";
+        cout << "  [Номер]    - Выбрать рецепт\n";
         cout << "  '0'        - Отмена и выход в меню\n";
         cout << "==================================\n";
 
@@ -196,8 +196,7 @@ void Menu::handleListAll() {
 
 void Menu::handleViewById() {
     utils::clearScreen();
-    // Разрешаем ввести 0 для отмены
-    int id = inputInt("Введите ID рецепта (или 0 для возврата): ", 0); 
+    int id = inputInt("Введите номер рецепта (или 0 для возврата): ", 0); 
     if (id == 0) return; // выход если отмена
 
     const Recipe* r = book_.findById(id);
@@ -277,10 +276,17 @@ void Menu::handleEdit() {
             string ingName = inputString("  Название ингредиента: ");
             if (ingName.empty()) break;
             ingName = utils::capitalize(ingName);
-            double qty;
-            cout << "  Количество: ";
-            cin >> qty;
-            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            string qtyStr = inputString("  Количество: ");
+            double qty = 0.0;
+            try {
+                // Меняем запятую на точку (если ввели 1,5)
+                std::replace(qtyStr.begin(), qtyStr.end(), ',', '.');
+                if (!qtyStr.empty()) {
+                    qty = stod(qtyStr);
+                }
+            } catch (...) {
+                qty = 0.0; // Если ввели букву, ставим 0
+            }
             string unit = utils::toLower(inputString("  Единица измерения: "));
             updated.ingredients.push_back({ingName, qty, unit});
         }
@@ -383,7 +389,7 @@ void Menu::handleSearch() {
 
             // --- Просмотр результатов ---
             while (true) {
-                int id = inputInt("\nВведите ID рецепта для просмотра (или 0 для нового запроса): ", 0);
+                int id = inputInt("\nВведите номер рецепта для просмотра (или 0 для нового поиска): ", 0);
                 
                 if (id == 0) {
                     break; // Выходим из просмотра, возвращаемся к вводу нового запроса
@@ -467,11 +473,18 @@ std::optional<Recipe> Menu::inputRecipeData() const {
         if (ingName.empty()) break;
         if (ingName == "0") return std::nullopt; // <-- ОТМЕНА
         ingName = utils::capitalize(ingName);
-        
-        double qty;
-        cout << "  Количество: ";
-        cin >> qty;
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        //безопасный ввод
+        string qtyStr = inputString("  Количество: ");
+        double qty = 0.0;
+        try {
+            // Меняем запятую на точку, если пользователь ввел "1,5"
+            std::replace(qtyStr.begin(), qtyStr.end(), ',', '.');
+            if (!qtyStr.empty()) {
+                qty = stod(qtyStr);
+            }
+        } catch (...) {
+            qty = 0.0; // Если ввели букву, ставим 0
+        }
         
         string unit = utils::toLower(inputString("  Единица измерения (г, шт, мл): "));
         r.ingredients.push_back({ingName, qty, unit});

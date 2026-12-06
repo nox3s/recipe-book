@@ -34,5 +34,6 @@ target_include_directories(recipe_book_tests PRIVATE
 )
 
 if (MSVC)
-    target_compile_options(recipe_book_tests PRIVATE /utf-8)
+    target_compile_options(recipe_book PRIVATE /utf-8 /MT)
+    target_compile_options(recipe_book_tests PRIVATE /utf-8 /MT)
 endif()

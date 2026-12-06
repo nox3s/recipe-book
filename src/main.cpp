@@ -1,4 +1,5 @@
 #include <iostream>
+#include <cstdlib>
 #include "recipe_book.h"
 #include "menu.h"
 
@@ -11,6 +12,7 @@ using namespace std;
 
 int main() {
 #ifdef _WIN32
+    system("chcp 65001 > nul"); // принудительно включает кодировку UTF-8 в консоли Windows
     SetConsoleOutputCP(CP_UTF8);
     SetConsoleCP(CP_UTF8);
 #endif
