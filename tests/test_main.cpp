@@ -1,3 +1,7 @@
+#ifdef NDEBUG
+#undef NDEBUG
+#endif
+
 #include <iostream>
 #include <cassert>
 #include <cstdio> // для std::remove
@@ -31,6 +35,7 @@ void test_serialization() {
     assert(r2.name == r.name);
     assert(r2.ingredients.size() == 2);
     assert(r2.ingredients[1].name == "Вода");
+    assert(r2.tags.size() == 2);
     assert(r2.tags[0] == "тег1");
 }
 
@@ -69,8 +74,11 @@ void test_crud_and_search() {
     // Обновление
     Recipe upd = r1;
     upd.name = "Омлет с сыром";
-    assert(book.update(id1, upd));
-    assert(book.findById(id1)->name == "Омлет с сыром");
+    bool updated = book.update(id1, upd);
+    assert(updated);
+    const Recipe* found = book.findById(id1);
+    assert(found != nullptr);
+    assert(found->name == "Омлет с сыром");
 
     // Сохранение и загрузка
     book.save();
@@ -79,7 +87,8 @@ void test_crud_and_search() {
     assert(book2.all().size() == 2);
 
     // Удаление
-    assert(book2.remove(id1));
+    bool removed = book2.remove(id1);
+    assert(removed);
     assert(book2.all().size() == 1);
     assert(book2.findById(id1) == nullptr);
 
