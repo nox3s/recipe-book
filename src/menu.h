@@ -28,7 +28,7 @@ private:
     void handleDelete();
 
     // Вспомогательные методы для ввода (с защитой от дурака)
-    int inputInt(const std::string& prompt, int minVal = 0, int maxVal = 999999) const;
+    int inputInt(const std::string& prompt, int minVal = 0, int maxVal = recipe_limits::MAX_ID) const;
     double inputDouble(const std::string& prompt) const;
     std::string inputString(const std::string& prompt) const;
     std::string inputRequiredString(

@@ -10,7 +10,6 @@ public:
     // Структура для хранения всего содержимого файла
     struct Data {
         std::vector<Recipe> recipes;
-        int nextId = 1;
     };
 
     // Конструктор принимает путь к файлу

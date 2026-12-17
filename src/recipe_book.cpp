@@ -1,6 +1,8 @@
 #include "recipe_book.h"
 #include "utils.h"
 #include <algorithm>
+#include <unordered_set>
+#include <stdexcept>
 
 using namespace std;
 
@@ -10,36 +12,40 @@ CookBook::CookBook(string filepath)
 void CookBook::load() {
     Storage::Data data = storage_.load();
     recipes_ = data.recipes;
-    nextId_ = data.nextId;
 }
 
 void CookBook::save() const {
     Storage::Data data;
     data.recipes = recipes_;
-    data.nextId = nextId_;
     storage_.save(data);
 }
 
 int CookBook::add(const Recipe& recipe) {
-    Recipe newRecipe = recipe;
-    // Ищем наименьший свободный ID, начиная с 1
+    // Собираем все занятые ID
+    unordered_set<int> usedIds;
+
+    for (const auto& r : recipes_) {
+        usedIds.insert(r.id);
+    }
+
+    // Ищем наименьший свободный ID
     int newId = 1;
-    while (true) {
-        bool idExists = false;
-        for (const auto& r : recipes_) {
-            if (r.id == newId) {
-                idExists = true;
-                break;
-            }
-        }
-        if (!idExists) {
-            break; // когда нашли свободный айди
-        }
+
+    while (newId <= recipe_limits::MAX_ID &&
+           usedIds.count(newId) > 0) {
         newId++;
     }
-    
+
+    // Проверяем наличие свободного ID
+    if (newId > recipe_limits::MAX_ID) {
+        throw runtime_error("Нет свободных ID для добавления рецепта.");
+    }
+
+    Recipe newRecipe = recipe;
     newRecipe.id = newId;
+
     recipes_.push_back(newRecipe);
+
     return newId;
 }
 

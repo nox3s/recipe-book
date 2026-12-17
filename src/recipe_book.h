@@ -53,5 +53,4 @@ public:
 private:
     Storage storage_;
     std::vector<Recipe> recipes_;
-    int nextId_ = 1;
 };

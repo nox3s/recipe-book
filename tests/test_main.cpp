@@ -98,6 +98,23 @@ void test_crud_and_search() {
     assert(book2.all().size() == 1);
     assert(book2.findById(id1) == nullptr);
 
+    // Проверка повторного использования свободного ID
+    int id3 = book2.add(r1);
+    assert(id3 == 1);
+
+    // Проверка присвоения следующего свободного ID
+    int id4 = book2.add(r2);
+    assert(id4 == 3);
+
+    // Проверка генерации ID после загрузки
+    book2.save();
+
+    CookBook book3(test_file);
+    book3.load();
+
+    int id5 = book3.add(r1);
+    assert(id5 == 4);
+
     // Очистка
     std::remove(test_file.c_str());
 }

@@ -197,12 +197,6 @@ Storage::Data Storage::load() const {
                 "Неподдерживаемая версия файла."
             );
         }
-        // Загружаем счётчик ID, если он указан
-        if (j.contains("next_id")) {
-            data.nextId = readPositiveInt(
-                j, "next_id", recipe_limits::MAX_ID + 1
-            );
-        }
         // Множество для проверки уникальности ID
         set<int> usedIds;
         for (const auto& item : j["recipes"]) {
@@ -215,10 +209,6 @@ Storage::Data Storage::load() const {
                 );
             }
             data.recipes.push_back(r);
-            // Корректируем счётчик ID
-            if (r.id >= data.nextId) {
-                data.nextId = r.id + 1;
-            }
         }
     } catch (const nlohmann::json::exception& e) {
         throw runtime_error(
@@ -234,7 +224,6 @@ void Storage::save(const Data& data) const {
     nlohmann::json j;
 
     j["schema_version"] = 1;
-    j["next_id"] = data.nextId;
     j["recipes"] = nlohmann::json::array();
 
     for (const auto& r : data.recipes) {
