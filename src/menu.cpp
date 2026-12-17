@@ -36,7 +36,7 @@ void Menu::run() {
             default: 
                 cout << "Неверный пункт меню.\n";
                 cout << "\nНажмите Enter, чтобы продолжить...";
-                cin.get();
+                inputString("");
                 break;
         }
     }
@@ -152,12 +152,12 @@ int Menu::selectRecipeFromList(const vector<Recipe>& list, const string& actionN
                     }
                 }
                 cout << "Рецепта с таким ID нет в списке. Нажмите Enter...";
-                cin.get();
+                inputString("");
                 continue;
             }
         }
         cout << "Неверный ввод. Нажмите Enter...";
-        cin.get();
+        inputString("");
     }
 }
 
@@ -208,7 +208,7 @@ void Menu::handleListAll() {
             utils::clearScreen(); // Очищаем экран перед показом рецепта
             printRecipe(*r);
             cout << "\nНажмите Enter, чтобы вернуться к списку...";
-            cin.get();
+            inputString("");
         }
     }
 }
@@ -227,7 +227,7 @@ void Menu::handleViewById() {
         cout << "Рецепт с ID " << id << " не найден.\n";
     }
     cout << "\nНажмите Enter, чтобы вернуться в меню...";
-    cin.get();
+    inputString("");
 }
 
 void Menu::handleAdd() {
@@ -245,7 +245,7 @@ void Menu::handleAdd() {
         cout << "Рецепт успешно добавлен! Ему присвоен ID: " << newId << "\n";
     }
     cout << "\nНажмите Enter, чтобы вернуться в меню...";
-    cin.get();
+    inputString("");
 }
 
 void Menu::handleEdit() {
@@ -287,8 +287,7 @@ void Menu::handleEdit() {
 
     // 3. Ингредиенты (перезаписываем только если пользователь согласен)
     cout << "\nТекущих ингредиентов: " << updated.ingredients.size() << ".\n";
-    string changeIng = inputString("Перезаписать список ингредиентов? (y/n): ");
-    if (changeIng == "y" || changeIng == "Y") {
+    if (inputYesNo("Перезаписать список ингредиентов? (y/n): ")) {
         updated.ingredients.clear();
         cout << "Ввод ингредиентов (пустая строка - завершить):\n";
         while (true) {
@@ -309,8 +308,7 @@ void Menu::handleEdit() {
 
     // 4. Шаги (аналогично)
     cout << "\nТекущих шагов: " << updated.steps.size() << ".\n";
-    string changeSteps = inputString("Перезаписать шаги приготовления? (y/n): ");
-    if (changeSteps == "y" || changeSteps == "Y") {
+    if (inputYesNo("Перезаписать шаги приготовления? (y/n): ")) {
         updated.steps.clear();
         cout << "Ввод шагов (пустая строка - завершить):\n";
         int stepNum = 1;
@@ -338,24 +336,36 @@ void Menu::handleEdit() {
         cout << "Ошибка при обновлении.\n";
     }
     cout << "\nНажмите Enter, чтобы вернуться в меню...";
-    cin.get();
+    inputString("");
 }
 
 void Menu::handleDelete() {
     int id = selectRecipeFromList(book_.all(), "удаления");
-    if (id == 0) return; // Пользователь отменил
-
+    if (id == 0) return;
+    const Recipe* r = book_.findById(id);
+    if (r == nullptr) {
+        cout << "Ошибка: рецепт не найден.\n";
+        inputString("\nНажмите Enter, чтобы вернуться в меню...");
+        return;
+    }
+    // Запрашиваем подтверждение удаления
+    cout << "\nВыбран рецепт: " << r->name << "\n";
+    if (!inputYesNo("Вы уверены, что хотите удалить рецепт? (y/n): ")) {
+        cout << "Удаление отменено.\n";
+        inputString("\nНажмите Enter, чтобы вернуться в меню...");
+        return;
+    }
     bool success = book_.remove(id);
-    if (success) book_.save();
-    
+    if (success) {
+        book_.save();
+    }
     utils::clearScreen();
     if (success) {
         cout << "Рецепт успешно удален.\n";
     } else {
         cout << "Ошибка: рецепт не найден.\n";
     }
-    cout << "\nНажмите Enter, чтобы вернуться в меню...";
-    cin.get();
+    inputString("\nНажмите Enter, чтобы вернуться в меню...");
 }
 
 void Menu::handleSearch() {
@@ -392,7 +402,7 @@ void Menu::handleSearch() {
                 results = book_.filterByMaxTime(time);
             } else {
                 // Для всех остальных типов (название, ингредиент, категория, тэг)
-                string q = inputString(promptText + " (или 0 для возврата): ");
+                string q = inputRequiredString(promptText + " (или 0 для возврата): ");
                 if (q == "0") break; // Возврат к выбору типа поиска
 
                 if (choice == 1) results = book_.searchByName(q);
@@ -430,7 +440,7 @@ void Menu::handleSearch() {
                         utils::clearScreen();
                         printRecipe(*r);
                         cout << "\nНажмите Enter, чтобы вернуться к списку результатов...";
-                        cin.get(); 
+                        inputString("");
                         utils::clearScreen();
                         cout << "\n--- Результаты поиска ---\n";
                         printRecipeList(results); // Снова показываем список
@@ -505,6 +515,23 @@ string Menu::inputRequiredString(const string& prompt) const {
             return value;
         }
         cout << "Ошибка: поле не может быть пустым.\n";
+    }
+}
+
+// Ввод ответа с подтверждением
+bool Menu::inputYesNo(const string& prompt) const {
+    while (true) {
+        string answer = utils::toLower(inputString(prompt));
+
+        if (answer == "y" || answer == "да" || answer == "д") {
+            return true;
+        }
+
+        if (answer == "n" || answer == "нет" || answer == "н") {
+            return false;
+        }
+
+        cout << "Ошибка: введите y/n или да/нет.\n";
     }
 }
 

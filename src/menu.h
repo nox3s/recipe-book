@@ -34,6 +34,7 @@ private:
     std::string inputRequiredString(
         const std::string& prompt
     ) const;
+    bool inputYesNo(const std::string& prompt) const;
     std::optional<Recipe> inputRecipeData() const;  
     // Ввод строки с возможностью оставить старое значение (Enter = пропустить)
     std::string inputStringOptional(const std::string& prompt, const std::string& currentValue) const;
