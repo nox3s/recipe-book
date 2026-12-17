@@ -5,6 +5,7 @@
 #include <cctype>
 #include <vector>
 #include <sstream>
+#include <cstdlib>
 
 namespace utils {
 
@@ -31,17 +32,17 @@ namespace utils {
                 unsigned char next = s[i + 1];
                 if (next >= 0x90 && next <= 0x9F) {
                     // А-П -> а-п
-                    s[i + 1] = next + 0x20;
+                    s[i + 1] = static_cast<char>(next + 0x20);
                     ++i;
                 } else if (next >= 0xA0 && next <= 0xAF) {
                     // Р-Я -> р-я
-                    s[i] = 0xD1;
-                    s[i + 1] = next - 0x20;
+                    s[i] = static_cast<char>(0xD1);
+                    s[i + 1] = static_cast<char>(next - 0x20);
                     ++i;
                 } else if (next == 0x81) {
                     // Ё -> ё
-                    s[i] = 0xD1;
-                    s[i + 1] = 0x91;
+                    s[i] = static_cast<char>(0xD1);
+                    s[i + 1] = static_cast<char>(0x91);
                     ++i;
                 }
             }
