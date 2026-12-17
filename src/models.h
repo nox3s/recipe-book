@@ -3,6 +3,12 @@
 #include <string>
 #include <vector>
 
+namespace recipe_limits {
+    constexpr int MAX_TIME = 10080;
+    constexpr int MAX_SERVINGS = 100;
+    constexpr int MAX_ID = 999999;
+}
+
 /**
  * Один ингредиент в рецепте: название, количество, единица измерения.
  * Пример: {"Мука", 200.0, "г"}.

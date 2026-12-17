@@ -1,4 +1,5 @@
 #include "menu.h"
+#include "models.h"
 #include <iostream>
 #include <limits>
 #include <iomanip>
@@ -173,7 +174,7 @@ string Menu::inputStringOptional(const string& prompt, const string& currentValu
     return input;
 }
 
-int Menu::inputIntOptional(const string& prompt, int currentValue) const {
+int Menu::inputIntOptional(const string& prompt, int currentValue, int maxVal) const {
     while (true) {
         cout << prompt << " [" << currentValue << "]: ";
         string input;
@@ -188,12 +189,12 @@ int Menu::inputIntOptional(const string& prompt, int currentValue) const {
         int value;
         if (stream >> value) {
             stream >> ws;
-            if (stream.eof() && value >= 1 && value <= 999999) {
+            if (stream.eof() && value >= 1 && value <= maxVal) {
                 return value;
             }
         }
-        cout << "Ошибка: введите целое число от 1 до 999999 "
-             << "или оставьте поле пустым.\n";
+        cout << "Ошибка: введите целое число от 1 до "
+             << maxVal << " или оставьте поле пустым.\n";
     }
 }
 
@@ -264,9 +265,16 @@ void Menu::handleEdit() {
     // 1. Основные поля
     updated.name = utils::capitalize(inputStringOptional("Название", updated.name));
     updated.category = utils::capitalize(inputStringOptional("Категория", updated.category));
-    updated.timeMinutes = inputIntOptional("Время готовки (мин)", updated.timeMinutes);
-    updated.servings = inputIntOptional("Количество порций", updated.servings);
-
+    updated.timeMinutes = inputIntOptional(
+        "Время готовки (мин)",
+        updated.timeMinutes,
+        recipe_limits::MAX_TIME
+    );
+    updated.servings = inputIntOptional(
+        "Количество порций",
+        updated.servings,
+        recipe_limits::MAX_SERVINGS
+    );
     // 2. Тэги
     string currentTags = "";
     for (size_t i = 0; i < updated.tags.size(); ++i) {
@@ -379,7 +387,7 @@ void Menu::handleSearch() {
 
             if (choice == 5) {
                 // Если выбрано время
-                int time = inputInt("Введите максимальное время (мин, или 0 для возврата): ", 0);
+                int time = inputInt("Введите максимальное время (мин, или 0 для возврата): ", 0, recipe_limits::MAX_TIME);
                 if (time == 0) break; // Возврат к выбору типа поиска
                 results = book_.filterByMaxTime(time);
             } else {
@@ -512,8 +520,12 @@ std::optional<Recipe> Menu::inputRecipeData() const {
     r.category = utils::capitalize(
         inputRequiredString("Категория (например, Завтрак): ")
     );
-    r.timeMinutes = inputInt("Время готовки (мин): ", 1);
-    r.servings = inputInt("Количество порций: ", 1);
+    r.timeMinutes = inputInt(
+        "Время готовки (мин): ", 1, recipe_limits::MAX_TIME
+    );
+    r.servings = inputInt(
+        "Количество порций: ", 1, recipe_limits::MAX_SERVINGS
+    );
     string tagsInput = inputString("Теги (через запятую, можно пропустить): ");
     r.tags = utils::split(utils::toLower(tagsInput), ',');
 

@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <cmath>
 #include <set>
+#include <system_error>
 
 using namespace std;
 
@@ -28,7 +29,7 @@ static string readRequiredString(
 static int readPositiveInt(
     const nlohmann::json& j,
     const string& key,
-    int maxValue = 999999
+    int maxValue = recipe_limits::MAX_ID
 ) {
     const auto& value = j.at(key);
 
@@ -80,11 +81,15 @@ Recipe Storage::fromJson(const nlohmann::json& j) {
     Recipe r;
 
     // Основные поля рецепта
-    r.id = readPositiveInt(j, "id");
+    r.id = readPositiveInt(j, "id", recipe_limits::MAX_ID);
     r.name = readRequiredString(j, "name");
     r.category = readRequiredString(j, "category");
-    r.timeMinutes = readPositiveInt(j, "time_minutes");
-    r.servings = readPositiveInt(j, "servings");
+    r.timeMinutes = readPositiveInt(
+        j, "time_minutes", recipe_limits::MAX_TIME
+    );
+    r.servings = readPositiveInt(
+        j, "servings", recipe_limits::MAX_SERVINGS
+    );
 
     // Теги могут отсутствовать
     if (j.contains("tags")) {
@@ -195,7 +200,7 @@ Storage::Data Storage::load() const {
         // Загружаем счётчик ID, если он указан
         if (j.contains("next_id")) {
             data.nextId = readPositiveInt(
-                j, "next_id", 1000000
+                j, "next_id", recipe_limits::MAX_ID + 1
             );
         }
         // Множество для проверки уникальности ID
@@ -224,22 +229,76 @@ Storage::Data Storage::load() const {
     return data;
 }
 
-// Сохранение в файл
+// Сохранение данных в файл
 void Storage::save(const Data& data) const {
     nlohmann::json j;
+
     j["schema_version"] = 1;
     j["next_id"] = data.nextId;
-
     j["recipes"] = nlohmann::json::array();
+
     for (const auto& r : data.recipes) {
         j["recipes"].push_back(toJson(r));
     }
 
-    ofstream file(filepath_);
-    if (!file.is_open()) {
-        throw runtime_error("Не удалось открыть файл для записи: " + filepath_);
+    // Преобразуем данные в текст JSON
+    string content = j.dump(2);
+
+    filesystem::path targetPath(filepath_);
+
+    // Создаём папку, если она отсутствует
+    if (!targetPath.parent_path().empty()) {
+        filesystem::create_directories(
+            targetPath.parent_path()
+        );
     }
 
-    // dump(2) означает, что JSON будет сохранен с отступами (красивый вид)
-    file << j.dump(2);
+    // Создаём путь к временному файлу
+    filesystem::path tempPath = targetPath;
+    tempPath += ".tmp";
+
+    if (filesystem::exists(tempPath)) {
+        throw runtime_error(
+            "Временный файл уже существует."
+        );
+    }
+
+    try {
+        ofstream file(tempPath, ios::binary);
+
+        if (!file.is_open()) {
+            throw runtime_error(
+                "Не удалось открыть временный файл."
+            );
+        }
+
+        // Записываем данные
+        file << content;
+        file.close();
+
+        // Проверяем успешность записи
+        if (!file) {
+            throw runtime_error(
+                "Ошибка записи данных в файл."
+            );
+        }
+
+        // Заменяем основной файл временным
+        std::error_code error;
+        filesystem::rename(tempPath, targetPath, error);
+
+        if (error) {
+            throw runtime_error(
+                "Не удалось сохранить базу рецептов: "
+                + error.message()
+            );
+        }
+
+    } catch (...) {
+        // Удаляем временный файл при ошибке
+        std::error_code error;
+        filesystem::remove(tempPath, error);
+
+        throw;
+    }
 }

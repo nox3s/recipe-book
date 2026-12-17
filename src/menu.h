@@ -38,7 +38,7 @@ private:
     // Ввод строки с возможностью оставить старое значение (Enter = пропустить)
     std::string inputStringOptional(const std::string& prompt, const std::string& currentValue) const;
     // Ввод числа с возможностью оставить старое значение
-    int inputIntOptional(const std::string& prompt, int currentValue) const;
+    int inputIntOptional(const std::string& prompt, int currentValue, int maxVal) const;
 
     // функция выбора рецепта из списка с пагинацией
     // Возвращает ID выбранного рецепта или 0, если пользователь отменил выбор
