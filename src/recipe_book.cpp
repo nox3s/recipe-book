@@ -4,23 +4,23 @@
 
 using namespace std;
 
-RecipeBook::RecipeBook(string filepath) 
+CookBook::CookBook(string filepath) 
     : storage_(std::move(filepath)) {}
 
-void RecipeBook::load() {
+void CookBook::load() {
     Storage::Data data = storage_.load();
     recipes_ = data.recipes;
     nextId_ = data.nextId;
 }
 
-void RecipeBook::save() const {
+void CookBook::save() const {
     Storage::Data data;
     data.recipes = recipes_;
     data.nextId = nextId_;
     storage_.save(data);
 }
 
-int RecipeBook::add(const Recipe& recipe) {
+int CookBook::add(const Recipe& recipe) {
     Recipe newRecipe = recipe;
     // Ищем наименьший свободный ID, начиная с 1
     int newId = 1;
@@ -43,7 +43,7 @@ int RecipeBook::add(const Recipe& recipe) {
     return newId;
 }
 
-bool RecipeBook::update(int id, const Recipe& updatedRecipe) {
+bool CookBook::update(int id, const Recipe& updatedRecipe) {
     for (auto& r : recipes_) {
         if (r.id == id) {
             // Сохраняем оригинальный ID, даже если в updatedRecipe он другой
@@ -56,7 +56,7 @@ bool RecipeBook::update(int id, const Recipe& updatedRecipe) {
     return false;
 }
 
-bool RecipeBook::remove(int id) {
+bool CookBook::remove(int id) {
     auto it = remove_if(recipes_.begin(), recipes_.end(), 
         [id](const Recipe& r) { return r.id == id; });
         
@@ -67,7 +67,7 @@ bool RecipeBook::remove(int id) {
     return false;
 }
 
-const Recipe* RecipeBook::findById(int id) const {
+const Recipe* CookBook::findById(int id) const {
     for (const auto& r : recipes_) {
         if (r.id == id) {
             return &r;
@@ -76,13 +76,13 @@ const Recipe* RecipeBook::findById(int id) const {
     return nullptr;
 }
 
-const vector<Recipe>& RecipeBook::all() const {
+const vector<Recipe>& CookBook::all() const {
     return recipes_;
 }
 
 // --- Поиск и фильтрация ---
 
-vector<Recipe> RecipeBook::searchByName(const string& query) const {
+vector<Recipe> CookBook::searchByName(const string& query) const {
     vector<Recipe> result;
     for (const auto& r : recipes_) {
         if (utils::containsCaseInsensitive(r.name, query)) {
@@ -92,7 +92,7 @@ vector<Recipe> RecipeBook::searchByName(const string& query) const {
     return result;
 }
 
-vector<Recipe> RecipeBook::searchByIngredient(const string& query) const {
+vector<Recipe> CookBook::searchByIngredient(const string& query) const {
     vector<Recipe> result;
     for (const auto& r : recipes_) {
         for (const auto& ing : r.ingredients) {
@@ -105,7 +105,7 @@ vector<Recipe> RecipeBook::searchByIngredient(const string& query) const {
     return result;
 }
 
-vector<Recipe> RecipeBook::searchByTag(const string& query) const {
+vector<Recipe> CookBook::searchByTag(const string& query) const {
     vector<Recipe> result;
     for (const auto& r : recipes_) {
         for (const auto& tag : r.tags) {
@@ -119,7 +119,7 @@ vector<Recipe> RecipeBook::searchByTag(const string& query) const {
     return result;
 }
 
-vector<Recipe> RecipeBook::filterByCategory(const string& category) const {
+vector<Recipe> CookBook::filterByCategory(const string& category) const {
     vector<Recipe> result;
     string lowerCategory = utils::toLower(category);
     for (const auto& r : recipes_) {
@@ -130,7 +130,7 @@ vector<Recipe> RecipeBook::filterByCategory(const string& category) const {
     return result;
 }
 
-vector<Recipe> RecipeBook::filterByMaxTime(int maxMinutes) const {
+vector<Recipe> CookBook::filterByMaxTime(int maxMinutes) const {
     vector<Recipe> result;
     for (const auto& r : recipes_) {
         if (r.timeMinutes <= maxMinutes) {

@@ -4,11 +4,15 @@
 #include <iomanip>
 #include <sstream> 
 #include <string> 
+#include <stdexcept>
+#include <cmath>
+#include <algorithm>
+#include <locale>
 #include "utils.h"
 
 using namespace std;
 
-Menu::Menu(RecipeBook& book) : book_(book) {}
+Menu::Menu(CookBook& book) : book_(book) {}
 
 void Menu::run() {
     int choice = -1;
@@ -136,27 +140,34 @@ int Menu::selectRecipeFromList(const vector<Recipe>& list, const string& actionN
             continue;
         }
 
-        // Пытаемся распознать ввод как ID
-        try {
-            int id = stoi(input);
-            for (const auto& r : list) {
-                if (r.id == id) {
-                    return id; // Нашли рецепт!
+        // Проверяем корректность введенного ID
+        istringstream stream(input);
+        int id;
+        if (stream >> id) {
+            stream >> ws;
+            if (stream.eof() && id > 0) {
+                for (const auto& r : list) {
+                    if (r.id == id) {
+                        return id;
+                    }
                 }
+                cout << "Рецепта с таким ID нет в списке. Нажмите Enter...";
+                cin.get();
+                continue;
             }
-            cout << "Рецепт с таким ID нет в списке. Нажмите Enter...";
-            cin.get();
-        } catch (...) {
-            cout << "Неверный ввод. Нажмите Enter...";
-            cin.get();
         }
+        cout << "Неверный ввод. Нажмите Enter...";
+        cin.get();
     }
 }
 
 string Menu::inputStringOptional(const string& prompt, const string& currentValue) const {
     cout << prompt << " [" << currentValue << "]: ";
     string input;
-    getline(cin, input);
+    if (!getline(cin, input)) {
+        throw runtime_error("Ввод завершён.");
+    }
+    input = utils::trim(input);
     if (input.empty()) {
         return currentValue; // Если пусто, возвращаем старое
     }
@@ -167,15 +178,23 @@ int Menu::inputIntOptional(const string& prompt, int currentValue) const {
     while (true) {
         cout << prompt << " [" << currentValue << "]: ";
         string input;
-        getline(cin, input);
+        if (!getline(cin, input)) {
+            throw std::runtime_error("Ввод завершён.");
+        }
+        // Enter оставляет текущее значение
         if (input.empty()) {
-            return currentValue; // Если пусто, возвращаем старое
+            return currentValue;
         }
-        try {
-            return stoi(input);
-        } catch (...) {
-            cout << "Ошибка: введите число или оставьте пустым.\n";
+        istringstream stream(input);
+        int value;
+        if (stream >> value) {
+            stream >> ws;
+            if (stream.eof() && value >= 1 && value <= 999999) {
+                return value;
+            }
         }
+        cout << "Ошибка: введите целое число от 1 до 999999 "
+             << "или оставьте поле пустым.\n";
     }
 }
 
@@ -276,18 +295,8 @@ void Menu::handleEdit() {
             string ingName = inputString("  Название ингредиента: ");
             if (ingName.empty()) break;
             ingName = utils::capitalize(ingName);
-            string qtyStr = inputString("  Количество: ");
-            double qty = 0.0;
-            try {
-                // Меняем запятую на точку (если ввели 1,5)
-                std::replace(qtyStr.begin(), qtyStr.end(), ',', '.');
-                if (!qtyStr.empty()) {
-                    qty = stod(qtyStr);
-                }
-            } catch (...) {
-                qty = 0.0; // Если ввели букву, ставим 0
-            }
-            string unit = utils::toLower(inputString("  Единица измерения: "));
+            double qty = inputDouble("  Количество: "); //безопасный ввод
+            string unit = utils::toLower(inputRequiredString("  Единица измерения: "));
             updated.ingredients.push_back({ingName, qty, unit});
         }
     }
@@ -425,39 +434,95 @@ void Menu::handleSearch() {
 }
 
 // Вспомогательные методы ввода
-
 int Menu::inputInt(const string& prompt, int minVal, int maxVal) const {
-    int value;
     while (true) {
         cout << prompt;
-        if (cin >> value && value >= minVal && value <= maxVal) {
-            cin.ignore(numeric_limits<streamsize>::max(), '\n'); // Очищаем буфер
-            return value;
+        string input;
+        if (!getline(cin, input)) {
+            throw std::runtime_error("Ввод завершён.");
         }
-        cout << "Ошибка ввода. Введите число от " << minVal << " до " << maxVal << ".\n";
-        cin.clear();
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        istringstream stream(input);
+        int value;
+        if (stream >> value) {
+            stream >> ws;
+            if (stream.eof() && value >= minVal && value <= maxVal) {
+                return value;
+            }
+        }
+        cout << "Ошибка ввода. Введите целое число от "
+             << minVal << " до " << maxVal << ".\n";
+    }
+}
+
+double Menu::inputDouble(const string& prompt) const {
+    while (true) {
+        cout << prompt;
+        string input;
+        if (!getline(cin, input)) {
+            throw std::runtime_error("Ввод завершён.");
+        }
+        // Заменяем запятую на точку
+        std::replace(input.begin(), input.end(), ',', '.');
+        istringstream stream(input);
+        stream.imbue(std::locale::classic());
+        double value;
+        if (stream >> value) {
+            stream >> ws;
+            if (stream.eof() && std::isfinite(value) && value > 0) {
+                return value;
+            }
+        }
+        cout << "Ошибка: введите положительное число.\n";
     }
 }
 
 string Menu::inputString(const string& prompt) const {
     string value;
     cout << prompt;
-    getline(cin, value);
-    return value;
+    if (!getline(cin, value)) {
+        throw runtime_error("Ввод завершён.");
+    }
+    return utils::trim(value);
+}
+
+// Ввод обязательной непустой строки
+string Menu::inputRequiredString(const string& prompt) const {
+    while (true) {
+        string value = inputString(prompt);
+        if (!value.empty()) {
+            return value;
+        }
+        cout << "Ошибка: поле не может быть пустым.\n";
+    }
+}
+
+// Ввод обязательной непустой строки
+string Menu::inputRequiredString(const string& prompt) const {
+    while (true) {
+        string value = inputString(prompt);
+
+        if (!value.empty()) {
+            return value;
+        }
+
+        cout << "Ошибка: поле не может быть пустым.\n";
+    }
 }
 
 std::optional<Recipe> Menu::inputRecipeData() const {
     Recipe r;
-    
-    string name = inputString("Название (или 0 для отмены): ");
-    if (name == "0") return std::nullopt; // <-- ОТМЕНА
+    string name = inputRequiredString(
+        "Название (или 0 для отмены): "
+    );
+    if (name == "0") {
+        return std::nullopt;
+    }
     r.name = utils::capitalize(name);
-
-    r.category = utils::capitalize(inputString("Категория (например, Завтрак): "));
+    r.category = utils::capitalize(
+        inputRequiredString("Категория (например, Завтрак): ")
+    );
     r.timeMinutes = inputInt("Время готовки (мин): ", 1);
     r.servings = inputInt("Количество порций: ", 1);
-    
     string tagsInput = inputString("Теги (через запятую, можно пропустить): ");
     if (!tagsInput.empty()) {
         stringstream ss(tagsInput);
@@ -474,19 +539,8 @@ std::optional<Recipe> Menu::inputRecipeData() const {
         if (ingName == "0") return std::nullopt; // <-- ОТМЕНА
         ingName = utils::capitalize(ingName);
         //безопасный ввод
-        string qtyStr = inputString("  Количество: ");
-        double qty = 0.0;
-        try {
-            // Меняем запятую на точку, если пользователь ввел "1,5"
-            std::replace(qtyStr.begin(), qtyStr.end(), ',', '.');
-            if (!qtyStr.empty()) {
-                qty = stod(qtyStr);
-            }
-        } catch (...) {
-            qty = 0.0; // Если ввели букву, ставим 0
-        }
-        
-        string unit = utils::toLower(inputString("  Единица измерения (г, шт, мл): "));
+        double qty = inputDouble("  Количество: ");        
+        string unit = utils::toLower(inputRequiredString("  Единица измерения (г, шт, мл): "));
         r.ingredients.push_back({ingName, qty, unit});
     }
 

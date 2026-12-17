@@ -6,13 +6,13 @@
 class Menu {
 public:
     // Конструктор принимает ссылку на книгу рецептов
-    explicit Menu(RecipeBook& book);
+    explicit Menu(CookBook& book);
 
     // Главный цикл программы
     void run();
 
 private:
-    RecipeBook& book_;
+    CookBook& book_;
 
     // Отрисовка меню
     void printMainMenu() const;
@@ -29,7 +29,11 @@ private:
 
     // Вспомогательные методы для ввода (с защитой от дурака)
     int inputInt(const std::string& prompt, int minVal = 0, int maxVal = 999999) const;
+    double inputDouble(const std::string& prompt) const;
     std::string inputString(const std::string& prompt) const;
+    std::string inputRequiredString(
+        const std::string& prompt
+    ) const;
     std::optional<Recipe> inputRecipeData() const;  
     // Ввод строки с возможностью оставить старое значение (Enter = пропустить)
     std::string inputStringOptional(const std::string& prompt, const std::string& currentValue) const;

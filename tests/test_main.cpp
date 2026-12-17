@@ -44,7 +44,7 @@ void test_crud_and_search() {
     string test_file = "test_db.json";
     std::remove(test_file.c_str()); // Удаляем старый файл перед тестом
 
-    RecipeBook book(test_file);
+    CookBook book(test_file);
     book.load();
 
     // Добавление
@@ -82,7 +82,7 @@ void test_crud_and_search() {
 
     // Сохранение и загрузка
     book.save();
-    RecipeBook book2(test_file);
+    CookBook book2(test_file);
     book2.load();
     assert(book2.all().size() == 2);
 

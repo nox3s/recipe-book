@@ -1,6 +1,6 @@
 #include <iostream>
 #include <cstdlib>
-#include "recipe_book.h"
+#include "cook_book.h"
 #include "menu.h"
 
 #ifdef _WIN32
@@ -19,7 +19,7 @@ int main() {
 
     try {
         // 1. Создаем книгу (файл будет создан в папке data)
-        RecipeBook book("data/recipes.json");
+        CookBook book("data/recipes.json");
         
         // 2. Загружаем данные с диска
         book.load();

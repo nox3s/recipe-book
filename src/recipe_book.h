@@ -5,10 +5,10 @@
 #include "models.h"
 #include "storage.h"
 
-class RecipeBook {
+class CookBook {
 public:
     // При создании передаем путь к файлу
-    explicit RecipeBook(std::string filepath);
+    explicit CookBook(std::string filepath);
 
     // Загрузить данные с диска в память
     void load();
