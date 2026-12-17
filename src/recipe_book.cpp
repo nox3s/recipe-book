@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <unordered_set>
 #include <stdexcept>
+#include "validation.h"
 
 using namespace std;
 
@@ -21,16 +22,14 @@ void CookBook::save() const {
 }
 
 int CookBook::add(const Recipe& recipe) {
+    validateRecipe(recipe);
     // Собираем все занятые ID
     unordered_set<int> usedIds;
-
     for (const auto& r : recipes_) {
         usedIds.insert(r.id);
     }
-
     // Ищем наименьший свободный ID
     int newId = 1;
-
     while (newId <= recipe_limits::MAX_ID &&
            usedIds.count(newId) > 0) {
         newId++;
@@ -52,8 +51,9 @@ int CookBook::add(const Recipe& recipe) {
 bool CookBook::update(int id, const Recipe& updatedRecipe) {
     for (auto& r : recipes_) {
         if (r.id == id) {
-            // Сохраняем оригинальный ID, даже если в updatedRecipe он другой
-            int originalId = r.id; 
+            // Проверяем данные перед изменением рецепта
+            validateRecipe(updatedRecipe);
+            int originalId = r.id;
             r = updatedRecipe;
             r.id = originalId;
             return true;
