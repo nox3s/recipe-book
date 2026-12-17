@@ -13,3 +13,7 @@ build/
 # ОС
 .DS_Store
 Thumbs.db
+
+# Временные файлы и тестовые данные
+*.tmp
+test_db.json
