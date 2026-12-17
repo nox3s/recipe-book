@@ -8,6 +8,10 @@
 #include "models.h"
 #include "storage.h"
 #include "recipe_book.h"
+#include <fstream>
+#include <filesystem>
+#include <stdexcept>
+#include <chrono>
 
 #ifdef _WIN32
 #define _HAS_STD_BYTE 0
@@ -119,6 +123,205 @@ void test_crud_and_search() {
     std::remove(test_file.c_str());
 }
 
+template <typename Func>
+void expectRuntimeError(Func action) {
+    bool exceptionCaught = false;
+
+    try {
+        action();
+    } catch (const std::runtime_error&) {
+        exceptionCaught = true;
+    }
+
+    assert(exceptionCaught);
+}
+
+void test_invalid_recipe() {
+    CookBook book("unused_test_db.json");
+
+    Recipe r;
+    r.name = "Омлет";
+    r.category = "Завтрак";
+    r.timeMinutes = 10;
+    r.servings = 2;
+    r.ingredients = {{"Яйца", 3.0, "шт"}};
+    r.steps = {"Взбить яйца", "Обжарить"};
+
+    // Пустое название
+    Recipe invalid = r;
+    invalid.name = "";
+
+    expectRuntimeError([&]() {
+        book.add(invalid);
+    });
+
+    // Некорректное время
+    invalid = r;
+    invalid.timeMinutes = recipe_limits::MAX_TIME + 1;
+
+    expectRuntimeError([&]() {
+        book.add(invalid);
+    });
+
+    // Некорректное количество порций
+    invalid = r;
+    invalid.servings = 0;
+
+    expectRuntimeError([&]() {
+        book.add(invalid);
+    });
+
+    // Отсутствие ингредиентов
+    invalid = r;
+    invalid.ingredients.clear();
+
+    expectRuntimeError([&]() {
+        book.add(invalid);
+    });
+
+    // Отсутствие шагов
+    invalid = r;
+    invalid.steps.clear();
+
+    expectRuntimeError([&]() {
+        book.add(invalid);
+    });
+
+    // Некорректное количество ингредиента
+    invalid = r;
+    invalid.ingredients[0].quantity = -1;
+
+    expectRuntimeError([&]() {
+        book.add(invalid);
+    });
+
+    // Ни один некорректный рецепт не добавлен
+    assert(book.all().empty());
+
+    // Проверяем корректный рецепт
+    int id = book.add(r);
+
+    // Проверяем некорректное обновление
+    invalid = r;
+    invalid.name = "   ";
+
+    expectRuntimeError([&]() {
+        book.update(id, invalid);
+    });
+
+    // Исходный рецепт не должен измениться
+    assert(book.findById(id) != nullptr);
+    assert(book.findById(id)->name == "Омлет");
+}
+
+void test_search_and_filters() {
+    CookBook book("unused_test_db.json");
+
+    Recipe r;
+    r.name = "Омлет с сыром";
+    r.category = "Завтрак";
+    r.timeMinutes = 15;
+    r.servings = 2;
+    r.tags = {"быстро", "горячее"};
+    r.ingredients = {
+        {"Яйца", 3.0, "шт"},
+        {"Сыр", 50.0, "г"}
+    };
+    r.steps = {"Взбить яйца", "Добавить сыр"};
+
+    book.add(r);
+
+    // Поиск по названию
+    assert(book.searchByName("ОМЛЕТ").size() == 1);
+
+    // Поиск по ингредиенту
+    assert(book.searchByIngredient("сыр").size() == 1);
+
+    // Поиск по тегу
+    assert(book.searchByTag("БЫСТРО").size() == 1);
+
+    // Поиск по категории
+    assert(book.filterByCategory("завтрак").size() == 1);
+
+    // Граничные значения времени
+    assert(book.filterByMaxTime(14).empty());
+    assert(book.filterByMaxTime(15).size() == 1);
+    assert(book.filterByMaxTime(16).size() == 1);
+
+    // Отсутствие результатов
+    assert(book.searchByName("Борщ").empty());
+    assert(book.searchByIngredient("Картофель").empty());
+
+    // Несуществующий ID
+    assert(book.findById(999) == nullptr);
+    assert(!book.remove(999));
+    assert(!book.update(999, r));
+}
+
+void writeTestFile(
+    const std::filesystem::path& path,
+    const std::string& content
+) {
+    std::ofstream file(path);
+
+    file << content;
+    file.close();
+
+    if (!file) {
+        throw std::runtime_error("Не удалось создать тестовый файл.");
+    }
+}
+
+void test_file_errors() {
+    namespace fs = std::filesystem;
+
+    auto stamp = std::chrono::steady_clock::now()
+        .time_since_epoch().count();
+
+    fs::path dir = fs::temp_directory_path() /
+        ("recipe_book_test_" + std::to_string(stamp));
+
+    fs::create_directory(dir);
+
+    fs::path path = dir / "test_db.json";
+    Storage storage(path.string());
+
+    // Отсутствующий файл
+    assert(storage.load().recipes.empty());
+
+    // Пустой файл
+    writeTestFile(path, "");
+    assert(storage.load().recipes.empty());
+
+    // Повреждённый JSON
+    writeTestFile(path, "{broken");
+
+    expectRuntimeError([&]() {
+        storage.load();
+    });
+
+    // Некорректная структура JSON
+    writeTestFile(path, R"({"recipes": "text"})");
+
+    expectRuntimeError([&]() {
+        storage.load();
+    });
+
+    // Отсутствие обязательных полей
+    writeTestFile(path, R"({"recipes": [{"id": 1}]})");
+
+    expectRuntimeError([&]() {
+        storage.load();
+    });
+
+    // Корректная пустая база
+    writeTestFile(path, R"({"recipes": []})");
+    assert(storage.load().recipes.empty());
+
+    // Удаляем временную тестовую папку
+    fs::remove_all(dir);
+}
+
 int main() {
     //для русского языка в консоли Windows
 #ifdef _WIN32
@@ -133,6 +336,15 @@ int main() {
     
     test_crud_and_search();
     cout << "[OK] Тест CRUD и поиска пройден.\n";
+
+    test_invalid_recipe();
+    cout << "[OK] Тест некорректных рецептов пройден.\n";
+
+    test_search_and_filters();
+    cout << "[OK] Тест поиска и фильтрации пройден.\n";
+
+    test_file_errors();
+    cout << "[OK] Тест обработки ошибок файлов пройден.\n";
 
     cout << "\nВсе тесты успешно пройдены!\n";
     return 0;
