@@ -94,7 +94,8 @@ void Menu::printRecipeList(const vector<Recipe>& list) const {
 
 int Menu::selectRecipeFromList(const vector<Recipe>& list, const string& actionName) const {
     if (list.empty()) {
-        cout << "Список пуст.\n";
+        cout << "В книге пока нет рецептов.\n";
+        inputString("\nНажмите Enter, чтобы вернуться в меню...");
         return 0;
     }
 
@@ -106,11 +107,9 @@ int Menu::selectRecipeFromList(const vector<Recipe>& list, const string& actionN
         utils::clearScreen(); // Очищаем экран перед каждым выводом
         cout << "--- Выбор рецепта для " << actionName << " ---\n";
         cout << "Страница " << (page + 1) << " из " << totalPages << "\n\n";
-
         // Выводим только рецепты для текущей страницы
         int startIdx = page * pageSize;
         int endIdx = min(startIdx + pageSize, (int)list.size());
-
         for (int i = startIdx; i < endIdx; ++i) {
             string idStr = (list[i].id < 10) ? " " + to_string(list[i].id) : to_string(list[i].id);
             cout << " № " << idStr << ".  " 

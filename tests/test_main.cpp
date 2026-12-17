@@ -52,6 +52,9 @@ void test_crud_and_search() {
     r1.name = "Омлет";
     r1.category = "Завтрак";
     r1.timeMinutes = 10;
+    r1.servings = 2;
+    r1.ingredients = {{"Яйца", 3.0, "шт"}};
+    r1.steps = {"Взбить яйца", "Обжарить на сковороде"};
     int id1 = book.add(r1);
     assert(id1 == 1);
     assert(book.all().size() == 1);
@@ -60,6 +63,9 @@ void test_crud_and_search() {
     r2.name = "Борщ";
     r2.category = "Обед";
     r2.timeMinutes = 60;
+    r2.servings = 4;
+    r2.ingredients = {{"Свёкла", 300.0, "г"}};
+    r2.steps = {"Подготовить овощи", "Сварить суп"};
     int id2 = book.add(r2);
     assert(id2 == 2);
 
