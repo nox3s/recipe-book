@@ -274,15 +274,8 @@ void Menu::handleEdit() {
         currentTags += updated.tags[i] + (i + 1 < updated.tags.size() ? "," : "");
     }
     string newTags = inputStringOptional("Тэги (через запятую)", currentTags);
-    if (newTags != currentTags) { // Если изменили
-        updated.tags.clear();
-        if (!newTags.empty()) {
-            stringstream ss(newTags);
-            string tag;
-            while (getline(ss, tag, ',')) {
-                updated.tags.push_back(utils::toLower(utils::trim(tag)));
-            }
-        }
+    if (newTags != currentTags) { //если изменились, обновляем
+        updated.tags = utils::split(utils::toLower(newTags), ',');
     }
 
     // 3. Ингредиенты (перезаписываем только если пользователь согласен)
@@ -293,7 +286,13 @@ void Menu::handleEdit() {
         cout << "Ввод ингредиентов (пустая строка - завершить):\n";
         while (true) {
             string ingName = inputString("  Название ингредиента: ");
-            if (ingName.empty()) break;
+            if (ingName.empty()) {
+                if (updated.ingredients.empty()) {
+                    cout << "Ошибка: добавьте хотя бы один ингредиент.\n";
+                    continue;
+                }
+                break;
+            }
             ingName = utils::capitalize(ingName);
             double qty = inputDouble("  Количество: "); //безопасный ввод
             string unit = utils::toLower(inputRequiredString("  Единица измерения: "));
@@ -311,7 +310,13 @@ void Menu::handleEdit() {
         while (true) {
             cout << "  Шаг " << stepNum << ": ";
             string step = inputString("");
-            if (step.empty()) break;
+            if (step.empty()) {
+                if (updated.steps.empty()) {
+                    cout << "Ошибка: добавьте хотя бы один шаг приготовления.\n";
+                    continue;
+                }
+                break;
+            }
             updated.steps.push_back(utils::capitalize(step));
             stepNum++;
         }
@@ -496,19 +501,6 @@ string Menu::inputRequiredString(const string& prompt) const {
     }
 }
 
-// Ввод обязательной непустой строки
-string Menu::inputRequiredString(const string& prompt) const {
-    while (true) {
-        string value = inputString(prompt);
-
-        if (!value.empty()) {
-            return value;
-        }
-
-        cout << "Ошибка: поле не может быть пустым.\n";
-    }
-}
-
 std::optional<Recipe> Menu::inputRecipeData() const {
     Recipe r;
     string name = inputRequiredString(
@@ -524,19 +516,19 @@ std::optional<Recipe> Menu::inputRecipeData() const {
     r.timeMinutes = inputInt("Время готовки (мин): ", 1);
     r.servings = inputInt("Количество порций: ", 1);
     string tagsInput = inputString("Теги (через запятую, можно пропустить): ");
-    if (!tagsInput.empty()) {
-        stringstream ss(tagsInput);
-        string tag;
-        while (getline(ss, tag, ',')) {
-            r.tags.push_back(utils::toLower(utils::trim(tag)));
-        }
-    }
+    r.tags = utils::split(utils::toLower(tagsInput), ',');
 
     cout << "Ввод ингредиентов (пустая строка - завершить, 0 - отменить всё):\n";
     while (true) {
         string ingName = inputString("  Название ингредиента: ");
-        if (ingName.empty()) break;
-        if (ingName == "0") return std::nullopt; // <-- ОТМЕНА
+        if (ingName.empty()) {
+            if (r.ingredients.empty()) {
+                cout << "Ошибка: добавьте хотя бы один ингредиент.\n";
+                continue;
+            }
+            break;
+        }
+        if (ingName == "0") return std::nullopt;
         ingName = utils::capitalize(ingName);
         //безопасный ввод
         double qty = inputDouble("  Количество: ");        
@@ -549,8 +541,14 @@ std::optional<Recipe> Menu::inputRecipeData() const {
     while (true) {
         cout << "  Шаг " << stepNum << ": ";
         string step = inputString("");
-        if (step.empty()) break;
-        if (step == "0") return std::nullopt; // <-- ОТМЕНА
+        if (step.empty()) {
+            if (r.steps.empty()) {
+                cout << "Ошибка: добавьте хотя бы один шаг приготовления.\n";
+                continue;
+            }
+            break;
+        }
+        if (step == "0") return std::nullopt;
         r.steps.push_back(utils::capitalize(step));
         stepNum++;
     }
